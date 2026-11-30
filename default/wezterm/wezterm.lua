@@ -10,10 +10,11 @@ local function is_herdr(pane)
   return process == 'herdr' or (process and process:match '/herdr$')
 end
 
-local function herdr_or_wezterm(key, wezterm_action)
+local function herdr_or_wezterm(key, wezterm_action, mods)
+  mods = mods or 'ALT'
   return wezterm.action_callback(function(window, pane)
     if is_herdr(pane) then
-      window:perform_action(act.SendKey { key = key, mods = 'ALT' }, pane)
+      window:perform_action(act.SendKey { key = key, mods = mods }, pane)
     else
       window:perform_action(wezterm_action, pane)
     end
@@ -97,6 +98,26 @@ config.keys = {
   { key = 'n',     mods = 'ALT',  action = herdr_or_wezterm('n', act.ActivatePaneDirection 'Down') },
   { key = 'p',     mods = 'ALT',  action = act.ActivateKeyTable { name = 'alt_p_prefix', one_shot = false } },
 }
+
+-- Resize panes with Ctrl+Alt+{t,r,m,n} or Ctrl+Alt+arrows, same as Herdr
+local resize_keys = {
+  { key = 't',          direction = 'Left' },
+  { key = 'r',          direction = 'Right' },
+  { key = 'm',          direction = 'Up' },
+  { key = 'n',          direction = 'Down' },
+  { key = 'LeftArrow',  direction = 'Left' },
+  { key = 'RightArrow', direction = 'Right' },
+  { key = 'UpArrow',    direction = 'Up' },
+  { key = 'DownArrow',  direction = 'Down' },
+}
+
+for _, resize in ipairs(resize_keys) do
+  table.insert(config.keys, {
+    key = resize.key,
+    mods = 'CTRL|ALT',
+    action = herdr_or_wezterm(resize.key, act.AdjustPaneSize { resize.direction, 5 }, 'CTRL|ALT'),
+  })
+end
 
 
 
